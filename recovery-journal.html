@@ -391,18 +391,31 @@
       stopActiveRecognition();
       recog = new SpeechRecognitionCtor();
       recog.lang = "zh-TW"; recog.continuous = true; recog.interimResults = true;
-      var processedUpTo = 0;
+      var sessionText = "";   // 本次錄音已經寫入的內容（用文字比對，不靠索引）
+      function mergeNew(seg){
+        seg = (seg || "").trim();
+        if(!seg) return "";
+        if(!sessionText) return seg;
+        if(sessionText.slice(-seg.length) === seg) return "";                 // 完全重送
+        if(seg.indexOf(sessionText) === 0) return seg.slice(sessionText.length); // 累積式重送
+        if(sessionText.indexOf(seg) !== -1 && seg.length >= 4) return "";      // 之前說過的片段
+        var max = Math.min(seg.length, sessionText.length);
+        for(var k = max; k >= 2; k--){                                        // 前後重疊
+          if(sessionText.slice(-k) === seg.slice(0, k)) return seg.slice(k);
+        }
+        return seg;
+      }
       recog.onresult = function(e){
         var finalText = "", liveText = "";
-        var start = Math.max(e.resultIndex, processedUpTo);
-        for(var i = start; i < e.results.length; i++){
+        for(var i = e.resultIndex; i < e.results.length; i++){
           var seg = e.results[i][0].transcript;
-          if(e.results[i].isFinal){ finalText += seg; processedUpTo = i + 1; }
-          else liveText += seg;
+          if(e.results[i].isFinal){
+            var add = mergeNew(seg);
+            if(add){ finalText += add; sessionText += add; }
+          } else liveText += seg;
         }
         if(finalText){
-          var cur = textarea.value;
-          textarea.value = cur + (cur && !/\n$/.test(cur) ? "" : "") + finalText;
+          textarea.value = textarea.value + finalText;
           textarea.dispatchEvent(new Event("input", {bubbles:true}));
         }
         interim.textContent = liveText;
