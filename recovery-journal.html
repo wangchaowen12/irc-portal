@@ -285,6 +285,13 @@
   .voice-btn.listening .dot{background:#fff;animation:pulse 1s infinite;}
   @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
   .voice-interim{font-size:0.82rem;color:var(--ink-soft);font-style:italic;flex:1;}
+  .notice{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);background:var(--paper-raised);border-radius:var(--radius);padding:12px 16px;margin:18px 0 0;font-size:0.84rem;line-height:1.75;}
+  .notice.warn{border-color:var(--clay);background:#F6E9E9;}
+  .notice .msg{flex:1;}
+  .notice .acts{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+  .notice .acts button{background:none;border:none;color:var(--moss-deep);font-family:var(--sans);font-size:0.82rem;text-decoration:underline;cursor:pointer;padding:0;white-space:nowrap;}
+  #save-flash{position:fixed;right:14px;bottom:14px;font-size:0.76rem;color:var(--ink-soft);background:var(--paper-raised);border:1px solid var(--line);border-radius:999px;padding:3px 12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:15;}
+  #save-flash.show{opacity:1;}
 </style>
 </head>
 <body>
@@ -320,6 +327,7 @@
       <button type="button" id="share-open-btn">分享給朋友</button>
     </div>
   </header>
+  <div id="notice-area" class="no-print"></div>
 
   <section class="view active" id="view-today"></section>
   <section class="view" id="view-journal"></section>
@@ -329,6 +337,8 @@
 
   <p class="foot no-print">這個小工具，來自 <a href="https://wangchaowen12.github.io/irc-portal/">IRC｜Inner Reality Circle</a>。內容只存在這台裝置的瀏覽器裡。</p>
 </div>
+
+<div id="save-flash" class="no-print">已儲存</div>
 
 <div id="share-overlay">
   <div id="share-panel">
@@ -391,31 +401,18 @@
       stopActiveRecognition();
       recog = new SpeechRecognitionCtor();
       recog.lang = "zh-TW"; recog.continuous = true; recog.interimResults = true;
-      var sessionText = "";   // 本次錄音已經寫入的內容（用文字比對，不靠索引）
-      function mergeNew(seg){
-        seg = (seg || "").trim();
-        if(!seg) return "";
-        if(!sessionText) return seg;
-        if(sessionText.slice(-seg.length) === seg) return "";                 // 完全重送
-        if(seg.indexOf(sessionText) === 0) return seg.slice(sessionText.length); // 累積式重送
-        if(sessionText.indexOf(seg) !== -1 && seg.length >= 4) return "";      // 之前說過的片段
-        var max = Math.min(seg.length, sessionText.length);
-        for(var k = max; k >= 2; k--){                                        // 前後重疊
-          if(sessionText.slice(-k) === seg.slice(0, k)) return seg.slice(k);
-        }
-        return seg;
-      }
+      var processedUpTo = 0;
       recog.onresult = function(e){
         var finalText = "", liveText = "";
-        for(var i = e.resultIndex; i < e.results.length; i++){
+        var start = Math.max(e.resultIndex, processedUpTo);
+        for(var i = start; i < e.results.length; i++){
           var seg = e.results[i][0].transcript;
-          if(e.results[i].isFinal){
-            var add = mergeNew(seg);
-            if(add){ finalText += add; sessionText += add; }
-          } else liveText += seg;
+          if(e.results[i].isFinal){ finalText += seg; processedUpTo = i + 1; }
+          else liveText += seg;
         }
         if(finalText){
-          textarea.value = textarea.value + finalText;
+          var cur = textarea.value;
+          textarea.value = cur + (cur && !/\n$/.test(cur) ? "" : "") + finalText;
           textarea.dispatchEvent(new Event("input", {bubbles:true}));
         }
         interim.textContent = liveText;
@@ -477,8 +474,73 @@
       return JSON.parse(raw);
     }catch(e){ return null; }
   }
+  var saveFailed = false, flashTimer = null;
+  function flashSaved(){
+    var el = document.getElementById("save-flash");
+    if(!el) return;
+    el.classList.add("show");
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function(){ el.classList.remove("show"); }, 1400);
+  }
   function save(){
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
+    var ok = true;
+    try{
+      var str = JSON.stringify(data);
+      localStorage.setItem(STORAGE_KEY, str);
+      if(localStorage.getItem(STORAGE_KEY) !== str) ok = false;
+    }catch(e){ ok = false; }
+    if(ok){
+      flashSaved();
+      if(saveFailed){ saveFailed = false; renderNotices(); }
+    } else if(!saveFailed){
+      saveFailed = true; renderNotices();
+    }
+  }
+  (function(){
+    try{ var k = "rj_probe"; localStorage.setItem(k, "1"); localStorage.removeItem(k); }
+    catch(e){ saveFailed = true; }
+  })();
+  var IN_APP = /Line\/|FBAN|FBAV|Instagram|MicroMessenger|KAKAOTALK/i.test(navigator.userAgent || "");
+
+  function renderNotices(){
+    var area = document.getElementById("notice-area");
+    if(!area) return;
+    area.innerHTML = "";
+    function add(cls, text, actions){
+      var n = document.createElement("div"); n.className = "notice" + (cls ? " " + cls : "");
+      var m = document.createElement("div"); m.className = "msg"; m.textContent = text; n.appendChild(m);
+      if(actions && actions.length){
+        var a = document.createElement("div"); a.className = "acts";
+        actions.forEach(function(x){
+          var b = document.createElement("button"); b.type = "button"; b.textContent = x.label;
+          b.addEventListener("click", x.fn); a.appendChild(b);
+        });
+        n.appendChild(a);
+      }
+      area.appendChild(n);
+    }
+    if(saveFailed){
+      add("warn", "目前無法儲存你寫的內容，可能是無痕模式，或瀏覽器擋住了儲存。請改用一般模式的瀏覽器開啟，或先把重要的內容複製下來。");
+    }
+    if(IN_APP && !data.inappDismissed){
+      add("", "你目前在 App 內建的瀏覽器裡（例如 LINE）。這裡的資料可能不會保留，也和手機的 Chrome／Safari 不互通。建議點右上角選單，選「用瀏覽器開啟」。", [
+        {label:"知道了", fn:function(){ data.inappDismissed = true; save(); renderNotices(); }}
+      ]);
+    }
+    var act = document.querySelector("nav.tabs button.active");
+    var onSettings = act && act.dataset.view === "settings";
+    if(!onSettings){
+      var n = Object.keys(data.days || {}).filter(function(k){ return dayHasContent(data.days[k]); }).length;
+      var last = data.lastBackup;
+      var daysSince = last ? Math.round((parseYMD(todayStr()) - parseYMD(last)) / 86400000) : 9999;
+      var snoozed = data.backupSnoozeUntil && todayStr() < data.backupSnoozeUntil;
+      if(n >= 5 && daysSince >= 14 && !snoozed){
+        add("", "已經寫了 " + n + " 天，要不要匯出一份備份？", [
+          {label:"去備份", fn:function(){ switchView("settings"); }},
+          {label:"稍後", fn:function(){ data.backupSnoozeUntil = addDays(todayStr(), 7); save(); renderNotices(); }}
+        ]);
+      }
+    }
   }
 
   var data = load();
@@ -1504,6 +1566,7 @@
     if(name==="calendar") renderCalendar();
     if(name==="resources") renderResources();
     if(name==="settings") renderSettings();
+    renderNotices();
     window.scrollTo(0,0);
   }
   tabs.forEach(function(btn){
@@ -1555,6 +1618,7 @@
 
   // ---------- backup export / import ----------
   function exportBackup(){
+    data.lastBackup = todayStr(); save();
     var blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
@@ -1590,6 +1654,7 @@
   function startApp(){
     document.getElementById("onboarding-overlay").classList.remove("show");
     renderToday();
+    renderNotices();
   }
   if(!hasOnboarded){
     document.getElementById("onboarding-overlay").classList.add("show");
