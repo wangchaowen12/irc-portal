@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>黑白雙箱 Two Boxes｜IRC</title>
+<meta name="description" content="讓不滿有位置，也讓愛有位置。不用註冊，紀錄只保存在你的裝置上。">
+<meta name="theme-color" content="#E9E6E0">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html#toolbox">‹ IRC 探索工具箱</a>
+  <nav aria-label="黑白雙箱">
+    <a href="#home" data-nav="home">雙箱</a>
+    <a href="#records" data-nav="records">我的紀錄</a>
+    <a href="#review" data-nav="review">回顧</a>
+    <a href="#data" data-nav="data">備份</a>
+  </nav>
+</header>
+
+<p id="warn" class="warn" role="alert" hidden></p>
+<noscript><p class="warn">這個工具需要開啟 JavaScript 才能使用。</p></noscript>
+
+<main>
+  <section data-view="home">
+    <div class="intro">
+      <h1>黑白雙箱</h1>
+      <p class="en" lang="en">Two Boxes</p>
+      <p class="motto">讓不滿有位置，也讓愛有位置。</p>
+      <p class="lead">在關係中，我們有時容易被某些不滿佔據全部注意力。這個練習邀請你把不同的經驗分別放進兩個箱子，慢慢看見關係更完整的樣貌。</p>
+    </div>
+    <div class="boxes">
+      <div class="col">
+        <a class="box" id="box-black" href="#records/black"><canvas aria-hidden="true"></canvas></a>
+        <p class="count">黑箱<span id="n-black"></span></p>
+        <button type="button" class="add add-black" data-add="black">＋ 投入黑球</button>
+      </div>
+      <div class="col">
+        <a class="box" id="box-white" href="#records/white"><canvas aria-hidden="true"></canvas></a>
+        <p class="count">白箱<span id="n-white"></span></p>
+        <button type="button" class="add add-white" data-add="white">＋ 投入白球</button>
+      </div>
+    </div>
+    <p class="hint">想回顧的時候，再點進箱子。</p>
+    <p class="privacy">你的紀錄保存在目前使用的裝置與瀏覽器中。清除瀏覽器資料或更換裝置前，請先<a href="#data">備份</a>。</p>
+  </section>
+
+  <section data-view="records" hidden>
+    <h2 id="records-title" tabindex="-1">我的紀錄</h2>
+    <div class="seg" role="group" aria-label="要看哪些紀錄">
+      <a href="#records" data-filter="all">全部</a>
+      <a href="#records/black" data-filter="black">只看黑球</a>
+      <a href="#records/white" data-filter="white">只看白球</a>
+    </div>
+    <div id="timeline"></div>
+  </section>
+
+  <section data-view="review" hidden>
+    <h2 tabindex="-1">回顧</h2>
+    <p class="note">這不是一場需要取得平衡的比賽。黑球與白球不需要一樣多。重要的是，你有沒有機會看見這段關係中不同的經驗。</p>
+    <dl class="totals">
+      <div><dt><i class="ball black"></i>累積黑球</dt><dd id="t-black"></dd></div>
+      <div><dt><i class="ball white"></i>累積白球</dt><dd id="t-white"></dd></div>
+    </dl>
+    <h3>最近的紀錄</h3>
+    <div id="recent"></div>
+    <h3>過去一段時間</h3>
+    <div class="seg" role="group" aria-label="時間範圍">
+      <button type="button" data-days="7">7 天</button>
+      <button type="button" data-days="30">30 天</button>
+      <button type="button" data-days="90">90 天</button>
+      <button type="button" data-days="365">一年</button>
+    </div>
+    <div id="period"></div>
+    <h3>如果你願意，可以想一想</h3>
+    <ul class="questions">
+      <li>最近，我最常感受到的是什麼？</li>
+      <li>有哪些事情是我以前沒有注意到的？</li>
+      <li>當我同時看見這兩個箱子，我對這段關係有什麼新的感受？</li>
+      <li>我是否能讓不滿與感動同時存在？</li>
+    </ul>
+    <p class="small">這些問題是邀請，不是測驗。可以不回答。</p>
+  </section>
+
+  <section data-view="data" hidden>
+    <h2 tabindex="-1">備份與資料</h2>
+    <p class="note">你的紀錄保存在目前使用的裝置與瀏覽器中。清除瀏覽器資料或更換裝置前，請先備份。</p>
+    <h3>匯出備份</h3>
+    <p>下載一個 JSON 檔。檔案沒有加密，打開就能讀到內容，請放在只有你能取得的地方。</p>
+    <button type="button" class="btn" id="export">下載備份檔</button>
+    <h3>匯入備份</h3>
+    <p>備份裡的紀錄會加進目前的紀錄，不會清掉現有內容。同一筆紀錄保留較新的版本。</p>
+    <label class="btn file">選擇備份檔<input type="file" id="import" accept=".json,application/json"></label>
+    <h3>保存的限制</h3>
+    <ul class="plain">
+      <li>紀錄不會上傳，也不會在裝置之間同步。</li>
+      <li>無痕視窗關閉後，紀錄會消失。</li>
+      <li>LINE 等 App 內建的瀏覽器，和 Safari、Chrome 的紀錄是分開的。請固定用同一個瀏覽器打開。</li>
+      <li>有些瀏覽器（例如 iPhone 的 Safari）可能自動清除久未造訪網站的資料，建議偶爾備份。</li>
+      <li>能使用你這台裝置和瀏覽器的人，也看得到這些紀錄。</li>
+    </ul>
+    <h3>清除全部紀錄</h3>
+    <p>清除後無法復原。</p>
+    <button type="button" class="btn danger" id="wipe">清除全部紀錄</button>
+  </section>
+</main>
+
+<dialog id="editor" aria-labelledby="e-title">
+  <form id="form" novalidate>
+    <h2 id="e-title"></h2>
+    <p id="e-prompt"></p>
+    <label>發生日期<input type="date" id="f-date"></label>
+    <label>事情的描述<textarea id="f-text" rows="4"></textarea></label>
+    <label>當時我的感受<span class="opt">可以留白</span><textarea id="f-feeling" rows="2"></textarea></label>
+    <p id="e-error" class="error" role="alert"></p>
+    <button type="submit" class="btn primary" id="e-save"></button>
+    <button type="button" class="btn quiet" data-close>先不放</button>
+  </form>
+</dialog>
+
+<dialog id="detail" aria-labelledby="d-title">
+  <h2 id="d-title"></h2>
+  <p id="d-date" class="small"></p>
+  <p id="d-text" class="body"></p>
+  <div id="d-feel-wrap"><h3>當時我的感受</h3><p id="d-feeling" class="body"></p></div>
+  <div class="row">
+    <button type="button" class="btn" id="d-edit">修改</button>
+    <button type="button" class="btn danger" id="d-delete">刪除</button>
+    <button type="button" class="btn quiet" data-close>關閉</button>
+  </div>
+</dialog>
+
+<dialog id="ask" aria-labelledby="a-msg">
+  <p id="a-msg"></p>
+  <div class="row">
+    <button type="button" class="btn quiet" id="a-no">取消</button>
+    <button type="button" class="btn danger" id="a-yes"></button>
+  </div>
+</dialog>
+
+<p id="toast" role="status"></p>
+<script src="app.js"></script>
+</body>
+</html>
