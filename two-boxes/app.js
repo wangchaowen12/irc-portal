@@ -246,6 +246,7 @@
     else { pendingDrop = c; render(); pendingDrop = null; }
     $('box-' + c).scrollIntoView({ block: 'center' });
     drop(c);
+    offerShare();
     toast(NAME[c] + '放進箱子了');
   });
 
@@ -267,13 +268,57 @@
   });
 
   document.addEventListener('click', ev => {
-    const t = ev.target.closest('[data-add],[data-close],[data-id],[data-days]');
+    const t = ev.target.closest('[data-add],[data-close],[data-id],[data-days],[data-share]');
     if (!t) return;
     if (t.dataset.add) openEditor(t.dataset.add);
     else if (t.hasAttribute('data-close')) t.closest('dialog').close();
+    else if (t.hasAttribute('data-share')) openShare();
     else if (t.dataset.id) openDetail(t.dataset.id);
     else { days = Number(t.dataset.days); render(); }
   });
+
+  /* ---------- 分享：只傳工具連結與訊息，不讀取任何紀錄 ---------- */
+  const SHARE_URL = 'https://wangchaowen12.github.io/irc-portal/two-boxes/';
+  const SHARE_LINK = SHARE_URL + '?ref=friend';
+  const SHARE_MSG = '我最近知道一個小工具「黑白雙箱」：不滿的時候放一顆黑球，感受到愛的時候放一顆白球，兩邊不需要一樣多。不用註冊，紀錄只留在自己的裝置上，覺得你可能也用得上。';
+  const SEEN = 'irc-two-boxes-share-seen';
+  const isFriend = /[?&]ref=friend(&|$)/.test(location.search);
+  function seen() { try { return !!localStorage.getItem(SEEN); } catch (e) { return false; } }
+  function setSeen() { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* 記不住也沒關係 */ } }
+  /* 投球之後才出現；朋友看到來源卡，自己使用的人看到分享卡 */
+  function offerShare() {
+    if (isFriend) $('bridge-card').hidden = false;
+    else if (!seen()) $('share-card').hidden = false;
+  }
+  function openShare() {
+    if (!$('share-msg').value) $('share-msg').value = SHARE_MSG;
+    $('share-done').textContent = '';
+    $('share').showModal();
+    $('share-line').focus();
+  }
+  function sent() {
+    setSeen(); $('share').close();
+    $('share-main').hidden = true; $('share-thanks').hidden = false;
+  }
+  const fullText = () => $('share-msg').value.trimEnd() + '\n' + SHARE_LINK;
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    return new Promise((res, rej) => {
+      const ta = el('textarea'); ta.value = t; $('share').append(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove();
+      ok ? res() : rej();
+    });
+  }
+  $('share-link').textContent = SHARE_URL.replace('https://', '');
+  $('share-skip').onclick = () => { setSeen(); $('share-card').hidden = true; };
+  $('share-line').onclick = () => { window.open('https://line.me/R/msg/text/?' + encodeURIComponent(fullText()), '_blank', 'noopener'); sent(); };
+  $('share-copy').onclick = () => copyText(fullText()).then(
+    () => { setSeen(); $('share-done').textContent = '已複製，可以貼給朋友。'; },
+    () => { $('share-done').textContent = '沒有複製成功，請直接選取上面的訊息和連結來複製。'; });
+  if (navigator.share) {
+    $('share-native').hidden = false;
+    $('share-native').onclick = () => navigator.share({ title: '黑白雙箱｜IRC', text: $('share-msg').value, url: SHARE_LINK }).then(sent, () => {});
+  }
 
   /* ---------- 備份 ---------- */
   $('export').onclick = () => {

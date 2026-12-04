@@ -7,6 +7,17 @@
 <meta name="referrer" content="no-referrer">
 <title>黑白雙箱 Two Boxes｜IRC</title>
 <meta name="description" content="讓不滿有位置，也讓愛有位置。不用註冊，紀錄只保存在你的裝置上。">
+<link rel="canonical" href="https://wangchaowen12.github.io/irc-portal/two-boxes/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="IRC｜Inner Reality Circle">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="黑白雙箱 Two Boxes">
+<meta property="og:description" content="讓不滿有位置，也讓愛有位置。不用註冊，紀錄只保存在自己的裝置上。">
+<meta property="og:url" content="https://wangchaowen12.github.io/irc-portal/two-boxes/">
+<meta property="og:image" content="https://wangchaowen12.github.io/irc-portal/two-boxes/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#E9E6E0">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -46,6 +57,28 @@
       </div>
     </div>
     <p class="hint">想回顧的時候，再點進箱子。</p>
+    <div class="share-card" id="share-card" hidden>
+      <div id="share-main">
+        <h2>覺得有幫助嗎？</h2>
+        <p>如果你想到誰也用得上，可以把這個工具傳給他。只會傳出工具的連結，你的紀錄不會被傳送。</p>
+        <button type="button" class="s-btn" data-share>傳給一位朋友</button>
+        <button type="button" class="s-text" id="share-skip">先不用</button>
+      </div>
+      <div id="share-thanks" hidden>
+        <h2>謝謝你</h2>
+        <p>謝謝你把它帶給身邊的人。你的紀錄仍然只留在你的裝置上。</p>
+      </div>
+    </div>
+
+    <div class="share-card" id="bridge-card" hidden>
+      <h2>這個小工具，來自 IRC</h2>
+      <p>IRC 是一個讓內在真實有機會被接觸的練習場域。我們用身體感知與人際空間的練習，陪人慢慢看見關係裡正在發生什麼。</p>
+      <a class="s-btn" href="../index.html#toolbox">看看其他小工具</a>
+      <a class="s-btn ghost" href="../index.html#course-1">認識課程：自在邊界學 I</a>
+      <a class="s-third" href="../index.html#counseling">個別諮商，一對一<small>想先找一位諮商心理師談談，可以從這裡了解</small></a>
+    </div>
+
+    <p class="share-entry"><button type="button" class="s-text" data-share>把這個工具傳給朋友</button></p>
     <p class="privacy">你的紀錄保存在目前使用的裝置與瀏覽器中。清除瀏覽器資料或更換裝置前，請先<a href="#data">備份</a>。</p>
   </section>
 
@@ -140,6 +173,20 @@
     <button type="button" class="btn quiet" id="a-no">取消</button>
     <button type="button" class="btn danger" id="a-yes"></button>
   </div>
+</dialog>
+
+<dialog id="share" aria-labelledby="share-title">
+  <h2 id="share-title">傳給一位朋友</h2>
+  <label for="share-msg">訊息（可以自己改）</label>
+  <textarea id="share-msg" rows="6"></textarea>
+  <p class="share-link" id="share-link"></p>
+  <button type="button" class="s-btn" id="share-line">傳到 LINE</button>
+  <div class="share-row">
+    <button type="button" class="s-btn ghost" id="share-copy">複製訊息</button>
+    <button type="button" class="s-btn ghost" id="share-native" hidden>用其他 App 傳</button>
+  </div>
+  <button type="button" class="s-text" data-close>取消</button>
+  <p id="share-done" role="status"></p>
 </dialog>
 
 <p id="toast" role="status"></p>
